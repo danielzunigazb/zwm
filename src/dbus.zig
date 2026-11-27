@@ -159,7 +159,7 @@ pub const Dbus = struct {
         defer c.sd_bus_error_free(&err);
         var pos: i64 = 0;
         if (c.sd_bus_get_property_trivial(bus, d.playerZ(), mpris_path, player_iface, "Position", &err, 'x', &pos) >= 0) {
-            m.pos_us = pos;
+            m.pos_us = store_mod.Music.saneUs(pos);
         }
     }
 
@@ -206,11 +206,11 @@ pub const Dbus = struct {
                 if (std.mem.eql(u8, sig, "x")) {
                     _ = c.sd_bus_message_enter_container(r, 'v', "x");
                     var v: i64 = 0;
-                    if (c.sd_bus_message_read(r, "x", &v) > 0) m.len_us = v;
+                    if (c.sd_bus_message_read(r, "x", &v) > 0) m.len_us = store_mod.Music.saneUs(v);
                 } else {
                     _ = c.sd_bus_message_enter_container(r, 'v', "t");
                     var v: u64 = 0;
-                    if (c.sd_bus_message_read(r, "t", &v) > 0) m.len_us = @intCast(@min(v, std.math.maxInt(i64)));
+                    if (c.sd_bus_message_read(r, "t", &v) > 0) m.len_us = store_mod.Music.saneUs(std.math.cast(i64, v) orelse 0);
                 }
                 _ = c.sd_bus_message_exit_container(r);
             } else if (std.mem.eql(u8, k, "mpris:artUrl") and std.mem.eql(u8, sig, "s")) {

@@ -37,7 +37,14 @@ pub const Music = struct {
     art_url: [256]u8 = undefined,
     art_url_len: u8 = 0,
     pos_us: i64 = 0,
-    len_us: i64 = 0,
+    len_us: i64 = 0, // 0 = unknown
+
+    /// A time reported by a player, or 0 (unknown) when it makes no sense. Live streams have no length
+    /// and browsers announce INT64_MAX for it, which would overflow the arithmetic done on it.
+    pub fn saneUs(us: i64) i64 {
+        const max_us = 1000 * std.time.us_per_hour;
+        return if (us < 0 or us > max_us) 0 else us;
+    }
 
     pub fn titleSlice(m: *const Music) []const u8 {
         return m.title[0..m.title_len];
@@ -317,4 +324,10 @@ test "mergeMusic: local playing wins, then Spotify elsewhere, then paused local"
     s.music_remote = .{};
     s.mergeMusic();
     try std.testing.expect(!s.music.have);
+}
+
+test "saneUs: a live stream's endless length reads as unknown" {
+    try std.testing.expectEqual(@as(i64, 200_000_000), Music.saneUs(200_000_000));
+    try std.testing.expectEqual(@as(i64, 0), Music.saneUs(std.math.maxInt(i64)));
+    try std.testing.expectEqual(@as(i64, 0), Music.saneUs(-1));
 }

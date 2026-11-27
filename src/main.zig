@@ -908,7 +908,9 @@ const WM = struct {
         _ = wm;
         const v = c.getenv("ZWM_AUTOSTART") orelse return;
         const on = v[0] == '1';
-        _ = c.unsetenv("ZWM_AUTOSTART"); // not for the apps we start
+        // Overwrite, never unsetenv: Zig's std keeps the environ array with the length it had at startup
+        // and reads it on the first debug.print. Removing an entry leaves a null inside it: panic.
+        _ = c.setenv("ZWM_AUTOSTART", "0", 1); // off for any zwm started from the apps we spawn
         if (on) sys.spawn("f=\"${XDG_CONFIG_HOME:-$HOME/.config}/zwm/autostart\"; [ -x \"$f\" ] && exec \"$f\"");
     }
 
